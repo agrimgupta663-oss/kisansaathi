@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1F6B36" />
+  <meta name="description" content="KisanSaathi — Pan-India voice-first, multilingual platform for crops, multi-plot farm journal, 7-day weather, plant photo doctor, Mandi net profit, safe loans, government schemes, and land/legal guidance." />
+  <title>KisanSaathi — Har Kisan Ka Bharosemand Saathi</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/jpeg" href="assets/images/tile-crop.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="app-root"></div>
+
+  <!-- Data layer -->
+  <script src="js/data/states.js" defer></script>
+  <script src="js/data/districts.js" defer></script>
+  <script src="js/data/services.js" defer></script>
+  <script src="js/data/i18n.js" defer></script>
+  <script src="js/data/crops.js" defer></script>
+  <script src="js/data/mandi.js" defer></script>
+  <script src="js/data/schemes.js" defer></script>
+  <script src="js/data/legal.js" defer></script>
+
+  <!-- Core logic & adapters -->
+  <script src="js/lib/state.js" defer></script>
+  <script src="js/lib/calculators.js" defer></script>
+  <script src="js/lib/journal.js" defer></script>
+  <script src="js/lib/mandiAdapter.js" defer></script>
+  <script src="js/lib/community.js" defer></script>
+  <script src="js/lib/bhashiniAdapter.js" defer></script>
+  <script src="js/lib/voice.js" defer></script>
+  <script src="js/lib/voiceRouter.js" defer></script>
+  <script src="js/lib/weather.js" defer></script>
+  <script src="js/lib/visionAdapter.js" defer></script>
+
+  <!-- Views -->
+  <script src="js/views/welcome.js" defer></script>
+  <script src="js/views/home.js" defer></script>
+  <script src="js/views/crops.js" defer></script>
+  <script src="js/views/scan.js" defer></script>
+  <script src="js/views/mandi.js" defer></script>
+  <script src="js/views/loans.js" defer></script>
+  <script src="js/views/schemes.js" defer></script>
+  <script src="js/views/legal.js" defer></script>
+
+  <!-- Bootstrap -->
+  <script src="js/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+/* KisanSaathi — Purposeful, GPU-Composited 2D Motion (No cheesy 3D) */
+
+@keyframes kenBurnsDrift {
+  0%   { transform: scale(1.0) translate3d(0, 0, 0); }
+  50%  { transform: scale(1.075) translate3d(-1.2%, -0.8%, 0); }
+  100% { transform: scale(1.0) translate3d(0, 0, 0); }
+}
+
+@keyframes welcomeRise {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes viewEnter {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes tileEnter {
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.98); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes micPulseRing {
+  0%   { transform: scale(1); opacity: 0.65; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+
+@keyframes voiceWaveBar {
+  0%, 100% { transform: scaleY(0.32); }
+  50%      { transform: scaleY(1); }
+}
+
+@keyframes voiceTargetGlow {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(224, 146, 18, 0.72); }
+  50%  { transform: scale(1.03); box-shadow: 0 0 0 12px rgba(224, 146, 18, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(224, 146, 18, 0); }
+}
+
+@keyframes tourSpotlight {
+  0%, 100% { box-shadow: 0 0 0 5px rgba(224, 146, 18, 0.9), 0 0 0 14px rgba(224, 146, 18, 0.25); }
+  50%      { box-shadow: 0 0 0 8px rgba(224, 146, 18, 0.95), 0 0 0 22px rgba(224, 146, 18, 0.14); }
+}
+
+@keyframes toastSlideUp {
+  from { opacity: 0; transform: translate3d(-50%, 18px, 0); }
+  to   { opacity: 1; transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes spinSlow {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes barGrow {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.anim-view {
+  animation: viewEnter 0.36s var(--ease-out) both;
+}
+
+.anim-tile {
+  animation: tileEnter 0.42s var(--ease-out) both;
+}
+
+.anim-tile:nth-child(1) { animation-delay: 0.03s; }
+.anim-tile:nth-child(2) { animation-delay: 0.07s; }
+.anim-tile:nth-child(3) { animation-delay: 0.11s; }
+.anim-tile:nth-child(4) { animation-delay: 0.15s; }
+.anim-tile:nth-child(5) { animation-delay: 0.19s; }
+.anim-tile:nth-child(6) { animation-delay: 0.23s; }
+
+.welcome-bg-img {
+  animation: kenBurnsDrift 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.welcome-stagger-1 { animation: welcomeRise 0.65s var(--ease-out) 0.06s both; }
+.welcome-stagger-2 { animation: welcomeRise 0.65s var(--ease-out) 0.16s both; }
+.welcome-stagger-3 { animation: welcomeRise 0.65s var(--ease-out) 0.26s both; }
+.welcome-stagger-4 { animation: welcomeRise 0.65s var(--ease-out) 0.36s both; }
+
+.voice-target-active {
+  border-color: var(--amber) !important;
+  animation: voiceTargetGlow 0.52s var(--ease-out);
+  z-index: 5;
+}
+
+.tour-active {
+  position: relative;
+  z-index: 60 !important;
+  animation: tourSpotlight 1.2s ease-in-out infinite;
+}
+
+.soundwave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+}
+
+.soundwave span {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 3px;
+  background: currentColor;
+  transform-origin: center;
+  animation: voiceWaveBar 0.72s ease-in-out infinite;
+}
+
+.soundwave span:nth-child(2) { animation-delay: 0.12s; }
+.soundwave span:nth-child(3) { animation-delay: 0.24s; }
+.soundwave span:nth-child(4) { animation-delay: 0.36s; }
+.soundwave span:nth-child(5) { animation-delay: 0.48s; }
+
+.mandi-bar-fill {
+  transform-origin: left center;
+  animation: barGrow 0.65s var(--ease-out) both;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spinSlow 0.8s linear infinite;
+}

@@ -1,0 +1,16 @@
+{
+  "name": "KisanSaathi — Farmer Companion",
+  "short_name": "KisanSaathi",
+  "description": "Pan-India voice-first, multilingual farming, mandi profit, loan safety, government schemes, and land/legal help platform.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF7F0",
+  "theme_color": "#1F6B36",
+  "icons": [
+    {
+      "src": "./assets/images/tile-crop.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

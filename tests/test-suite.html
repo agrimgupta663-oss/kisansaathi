@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>KisanSaathi Phase 2 — Unit & Data Verification Suite</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #faf7f0; color: #1a241d; max-width: 860px; margin: 28px auto; padding: 0 20px; }
+    h1 { color: #1f6b36; }
+    .summary { font-size: 1.2rem; font-weight: 800; padding: 12px 18px; border-radius: 12px; margin-bottom: 16px; }
+    .pass-bg { background: #edf6ef; color: #1f7a3f; border: 1px solid #b5dec0; }
+    .fail-bg { background: #fdeceb; color: #8e271c; border: 1px solid #f0bbb3; }
+    .row { padding: 8px 12px; border-bottom: 1px solid #e5dfd0; font-size: 0.92rem; display: flex; justify-content: space-between; gap: 12px; }
+    .ok { color: #1f7a3f; font-weight: 700; }
+    .bad { color: #c43c2c; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>KisanSaathi Phase 2 — Logic & Pan-India Data Tests</h1>
+  <div id="summary" class="summary">Running…</div>
+  <div id="results"></div>
+
+  <script src="../js/data/states.js"></script>
+  <script src="../js/data/districts.js"></script>
+  <script src="../js/data/services.js"></script>
+  <script src="../js/data/i18n.js"></script>
+  <script src="../js/data/crops.js"></script>
+  <script src="../js/data/mandi.js"></script>
+  <script src="../js/data/schemes.js"></script>
+  <script src="../js/data/legal.js"></script>
+  <script src="../js/lib/calculators.js"></script>
+  <script src="../js/lib/journal.js"></script>
+  <script src="../js/lib/mandiAdapter.js"></script>
+  <script src="../js/lib/community.js"></script>
+  <script src="../js/lib/bhashiniAdapter.js"></script>
+  <script src="../js/lib/voiceRouter.js"></script>
+  <script src="../js/lib/weather.js"></script>
+  <script src="../js/lib/visionAdapter.js"></script>
+  <script>
+    const tests = [];
+    async function test(name, fn) {
+      try { await fn(); tests.push({ name, ok: true }); }
+      catch (err) { tests.push({ name, ok: false, err: err.message }); }
+    }
+    function assertEq(actual, expected, msg) {
+      if (actual !== expected) throw new Error(`${msg || ''} expected ${expected}, got ${actual}`);
+    }
+    function assertTrue(cond, msg) {
+      if (!cond) throw new Error(msg || 'Assertion failed');
+    }
+
+    (async () => {
+      await test('Covers all 28 Indian States + 8 UTs (36 entries)', () => {
+        assertEq(window.KS.STATES.length, 36, 'State+UT count');
+        window.KS.STATES.forEach((s) => {
+          assertTrue(s.portal.startsWith('https://'), `${s.id} portal must be https`);
+          assertTrue(s.unitsPerAcre > 0, `${s.id} unitsPerAcre positive`);
+          assertTrue(Boolean(s.ror), `${s.id} RoR label`);
+        });
+      });
+
+      await test('District lookup returns major hubs & safe HQ fallback', () => {
+        assertTrue(window.KS.getDistrictsForState('UP').length >= 5, 'UP districts');
+        assertTrue(window.KS.getDistrictsForState('MH').length >= 5, 'MH districts');
+        assertEq(window.KS.getDistrictsForState('SK')[0].id, 'hq', 'Fallback HQ for Sikkim');
+      });
+
+      await test('All 9 languages have core navigation, weather & tile labels', () => {
+        window.KS.LANGUAGES.forEach((l) => {
+          const d = window.KS.I18N[l.code];
+          assertTrue(Boolean(d && d.welcomeTitle && d.enterSite && d.quickJournal && d.quickWeather && d.tiles.legal.title), l.code + ' pack');
+        });
+      });
+
+      await test('Mandi Net Profit deducts round-trip diesel & loading accurately', () => {
+        const res = window.KS.Calc.calcMandiNetProfit({ pricePerQtl: 2700, quantityQtl: 20, distanceKm: 50, ratePerKm: 18, loadingPerQtl: 25, commissionPct: 0 });
+        assertEq(res.gross, 54000, 'gross'); assertEq(res.transport, 1800, 'transport'); assertEq(res.loading, 500, 'loading');
+        assertEq(res.netTotal, 51700, 'netTotal'); assertEq(res.netPerQtl, 2585, 'netPerQtl');
+      });
+
+      await test('Mandi ranking picks higher net profit after diesel', () => {
+        const ranked = window.KS.Calc.rankMandis([
+          { name: 'Far High', distanceKm: 150, pricePerQtl: 2650, loadingPerQtl: 20 },
+          { name: 'Near Fair', distanceKm: 10, pricePerQtl: 2600, loadingPerQtl: 10 }
+        ], 10, 18, 0);
+        assertEq(ranked[0].name, 'Near Fair', 'Near Fair wins');
+      });
+
+      await test('Loan Safety flags safe vs debt-trap danger & KCC savings', () => {
+        const safe = window.KS.Calc.calcLoanSafety({ totalCost: 20000, expectedYieldQtl: 40, expectedPricePerQtl: 2500, loanAmount: 15000, months: 6 });
+        assertEq(safe.risk, 'safe'); assertEq(safe.kccInterest, 300); assertEq(safe.sahukarInterest, 2700); assertEq(safe.interestSaved, 2400);
+        const trap = window.KS.Calc.calcLoanSafety({ totalCost: 60000, expectedYieldQtl: 20, expectedPricePerQtl: 2500, loanAmount: 55000, months: 6 });
+        assertEq(trap.risk, 'danger'); assertTrue(trap.shockNetProfit < 0);
+      });
+
+      await test('Unit Converter adapts for UP (1.6), MH (40 guntha), PB (8 kanal)', () => {
+        assertEq(window.KS.Calc.convertLand(2, 'acre', window.KS.getStateById('UP')).local, 3.2);
+        assertEq(window.KS.Calc.convertLand(2, 'acre', window.KS.getStateById('MH')).local, 80);
+        assertEq(window.KS.Calc.convertLand(2, 'acre', window.KS.getStateById('PB')).local, 16);
+        assertEq(window.KS.Calc.convertLand(8, 'local', window.KS.getStateById('PB')).acre, 1);
+      });
+
+      await test('Weight Converter handles quintal, mann & kg', () => {
+        const w = window.KS.Calc.convertWeight(1, 'quintal');
+        assertEq(w.kg, 100); assertEq(w.mann, 2.5);
+      });
+
+      await test('Journal calculates crop day, overdue tasks & due-soon reminders', () => {
+        const wheat = window.KS.CROPS.find((c) => c.id === 'wheat');
+        const plot = { id: 'p1', cropId: 'wheat', sowingDate: '2026-12-01', doneSteps: [0] };
+        const rem = window.KS.JournalCalc.getPlotReminders(plot, wheat, new Date('2026-12-30T12:00:00'));
+        assertEq(rem.cropDay, 30, 'cropDay');
+        assertEq(rem.doneCount, 1, 'doneCount');
+        assertTrue(rem.overdue.some((s) => s.title.includes('CRI')), 'Day 21 CRI should be overdue at Day 30');
+      });
+
+      await test('Journal money summary totals expenses, income & net balance', () => {
+        const m = window.KS.JournalCalc.summarizePlotMoney({
+          entries: [{ type: 'expense', amount: 4000 }, { type: 'expense', amount: 1500 }, { type: 'income', amount: 12000 }]
+        });
+        assertEq(m.expense, 5500); assertEq(m.income, 12000); assertEq(m.net, 6500);
+      });
+
+      await test('Weather 7-day classifier flags rain/heat/wind vs good spray days', () => {
+        assertEq(window.KS.Weather.classifyDay({ rainProb: 80, maxTemp: 28, windMax: 10 }).status, 'danger');
+        assertEq(window.KS.Weather.classifyDay({ rainProb: 10, maxTemp: 43, windMax: 8 }).status, 'danger');
+        assertEq(window.KS.Weather.classifyDay({ rainProb: 45, maxTemp: 28, windMax: 10 }).status, 'caution');
+        assertEq(window.KS.Weather.classifyDay({ rainProb: 10, maxTemp: 27, windMax: 8 }).status, 'safe');
+      });
+
+      await test('Voice Router handles Hindi/Hinglish loan, deep mandi, banned spray & controls', () => {
+        assertEq(window.KS.parseVoiceIntent('mujhe loan lena hai').view, 'loans');
+        assertEq(window.KS.parseVoiceIntent('मुझे बैंक से कर्ज़ चाहिए').subtab, 'banking');
+        const m = window.KS.parseVoiceIntent('gehun ka mandi rate batao');
+        assertEq(m.view, 'mandi'); assertEq(m.cropId, 'wheat');
+        assertEq(window.KS.parseVoiceIntent('banned pesticide list').subtab, 'pesticides');
+        assertEq(window.KS.parseVoiceIntent('bigha ko acre mein badlo').subtab, 'units');
+        assertEq(window.KS.parseVoiceIntent('ruko').action, 'stop');
+      });
+
+      await test('Voice Router handles Phase 2 journal, weather & regional languages', () => {
+        assertEq(window.KS.parseVoiceIntent('my farm journal kharcha').subtab, 'journal');
+        assertEq(window.KS.parseVoiceIntent('7 day weather forecast').subtab, 'weather');
+        assertEq(window.KS.parseVoiceIntent('ਕਣਕ ਦਾ ਮੰਡੀ ਭਾਅ').view, 'mandi');
+        assertEq(window.KS.parseVoiceIntent('கடன் வேண்டும்').view, 'loans');
+        assertEq(window.KS.parseVoiceIntent('నాకు రుణం కావాలి').view, 'loans');
+        assertEq(window.KS.parseVoiceIntent('আমার ঋণ দরকার').view, 'loans');
+      });
+
+      await test('Guided Symptom Wizard diagnoses holes, wilting & powder with <80% caution', async () => {
+        const holes = await window.KS.Vision.analyze({ mode: 'plant', part: 'leaf', sign: 'holes' });
+        assertTrue(holes.title.toLowerCase().includes('pest'), 'Holes -> chewing pest');
+        assertTrue(holes.confidence < 80, 'Demo stays <80%');
+        const wilt = await window.KS.Vision.analyze({ mode: 'plant', part: 'root', sign: 'wilting' });
+        assertTrue(wilt.title.toLowerCase().includes('root'), 'Wilting -> root/wilt');
+      });
+
+      await test('Scheme & CIB&RC ban data integrity holds', () => {
+        window.KS.SCHEMES.forEach((s) => { assertTrue(s.url.startsWith('https://')); assertTrue(s.docs.length >= 2); });
+        assertTrue(window.KS.PESTICIDE_LOOKUP.some((p) => p.name === 'Endosulfan' && p.status === 'banned'));
+      });
+
+      await test('MandiAdapter builds 6-week trend & flags below-MSP warning', () => {
+        const below = window.KS.MandiAdapter.buildTrend('wheat', 2350, 2585);
+        assertEq(below.points.length, 6, '6 weekly points');
+        assertEq(below.signal, 'store', 'Below MSP triggers store/centre signal');
+        const svg = window.KS.MandiAdapter.renderSparklineSvg(below.points, 2585);
+        assertTrue(svg.includes('<polyline') && svg.includes('MSP'), 'SVG chart with MSP line');
+      });
+
+      await test('Nearby Services builds safe encoded Google Maps search URLs', () => {
+        assertTrue(window.KS.NEARBY_SERVICES.length >= 8, '8 service categories');
+        const url = window.KS.buildNearbyMapUrl('Krishi Vigyan Kendra', 'Lucknow', 'Uttar Pradesh');
+        assertTrue(url.startsWith('https://www.google.com/maps/search/?api=1&query='), 'Google Maps URL');
+        assertTrue(url.includes('Lucknow'), 'Includes district');
+      });
+
+      await test('Community anti-scam moderation blocks OTP/loan spam & allows real tips', () => {
+        assertEq(window.KS.Community.isSafePost('Share your OTP for instant loan app'), false, 'Blocks scam');
+        assertEq(window.KS.Community.isSafePost('Mulching saved water in my tomato rows'), true, 'Allows farm tip');
+        assertTrue(window.KS.Community.getAllPosts('all').length >= 4, 'Seed tips present');
+      });
+
+      await test('PM-KUSUM Solar Pump calculator computes net cost & 10-year savings', () => {
+        const s = window.KS.Calc.calcSolarSavings({ monthlyDieselCost: 4500, subsidyPct: 60, systemCost: 260000 });
+        assertEq(s.netFarmerCost, 104000, '60% subsidy leaves ₹1,04,000');
+        assertEq(s.dieselAnnual, 54000, 'Annual diesel');
+        assertTrue(s.paybackYears > 1 && s.paybackYears < 3, 'Realistic payback ~1.9 yrs');
+        assertEq(s.tenYearSaving, 436000, '10-yr savings');
+      });
+
+      await test('WhatsApp share builder encodes summary cleanly & Bhashini falls back safely', async () => {
+        const wa = window.KS.Calc.buildWhatsAppShareUrl('Wheat profit ₹94,000');
+        assertTrue(wa.startsWith('https://wa.me/?text='), 'wa.me URL');
+        const bh = await window.KS.Bhashini.translateIfNeeded({ text: 'Hello', sourceLang: 'en', targetLang: 'hi' });
+        assertEq(bh.fallback, true, 'Graceful fallback without proxy URL');
+      });
+
+      await test('Voice Router handles Phase 3 community, nearby KVK/storage & solar pump intents', () => {
+        assertEq(window.KS.parseVoiceIntent('open farmer community voice note').subtab, 'community');
+        assertEq(window.KS.parseVoiceIntent('find nearby cold storage and kvk').subtab, 'hubs');
+        assertEq(window.KS.parseVoiceIntent('solar pump kusum subsidy').subtab, 'sustainable');
+      });
+
+      const passed = tests.filter((t) => t.ok).length;
+      const failed = tests.length - passed;
+      const sumEl = document.getElementById('summary');
+      sumEl.className = 'summary ' + (failed === 0 ? 'pass-bg' : 'fail-bg');
+      sumEl.textContent = `${passed}/${tests.length} TESTS PASSED (${failed} failed)`;
+      document.getElementById('results').innerHTML = tests.map((t) =>
+        `<div class="row"><span>${t.name}${t.err ? ' — ' + t.err : ''}</span><span class="${t.ok ? 'ok' : 'bad'}">${t.ok ? 'PASS' : 'FAIL'}</span></div>`
+      ).join('');
+      document.title = `TESTS: ${passed}/${tests.length}`;
+    })();
+  </script>
+</body>
+</html>
