@@ -21,14 +21,18 @@ window.KS = window.KS || {};
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return { ...DEFAULT_PREFS };
-      return { ...DEFAULT_PREFS, ...JSON.parse(raw) };
+      return { ...DEFAULT_PREFS, ...JSON.parse(raw), visitedWelcome: false };
     } catch (_) {
       return { ...DEFAULT_PREFS };
     }
   }
 
   function savePrefs(prefs) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch (_) {}
+    try {
+      const toStore = { ...prefs };
+      delete toStore.visitedWelcome; // Always show Welcome screen on every fresh visit/reload
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(toStore));
+    } catch (_) {}
   }
 
   window.KS.Store = {

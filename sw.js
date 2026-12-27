@@ -1,5 +1,5 @@
 /* KisanSaathi Phase 3 — Offline Service Worker (complete app shell!) */
-const CACHE_NAME = 'kisansaathi-v3';
+const CACHE_NAME = 'kisansaathi-v4';
 const CORE_ASSETS = [
   './', './index.html', './manifest.json',
   './css/tokens.css', './css/animations.css', './css/app.css',
